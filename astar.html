@@ -1,0 +1,315 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>محاكاة خوارزمية A*</title>
+<style>
+:root{
+  --bg:#07111f;--bg2:#101b36;--card:#101b31;--text:#eef6ff;--muted:#a9b8d0;
+  --line:rgba(255,255,255,.13);--blue:#5ee7ff;--purple:#8b5cf6;
+  --green:#22c55e;--yellow:#fbbf24;--shadow:0 24px 70px rgba(0,0,0,.28);
+}
+*{box-sizing:border-box;margin:0;padding:0}
+html{scroll-behavior:smooth}
+body{
+  min-height:100vh;font-family:Tahoma,Arial,sans-serif;color:var(--text);
+  background:
+    radial-gradient(circle at 8% 8%,rgba(94,231,255,.16),transparent 28%),
+    radial-gradient(circle at 90% 12%,rgba(139,92,246,.22),transparent 30%),
+    linear-gradient(135deg,var(--bg),var(--bg2));
+}
+body:before{
+  content:"";position:fixed;inset:0;pointer-events:none;opacity:.18;
+  background-image:linear-gradient(rgba(255,255,255,.05) 1px,transparent 1px),
+  linear-gradient(90deg,rgba(255,255,255,.05) 1px,transparent 1px);
+  background-size:38px 38px;mask-image:linear-gradient(to bottom,black,transparent 85%);
+}
+.site-header{position:sticky;top:0;z-index:100;background:rgba(6,16,28,.8);border-bottom:1px solid var(--line);backdrop-filter:blur(18px);direction:ltr}
+.container{width:min(1220px,calc(100% - 32px));margin:auto;position:relative;z-index:1}
+.navbar{min-height:74px;display:flex;align-items:center;justify-content:space-between;gap:24px}
+.brand{display:flex;align-items:center;gap:12px;text-decoration:none;font-weight:900;color:var(--text)}
+.brand-mark{width:46px;height:46px;border-radius:15px;display:grid;place-items:center;color:#06111e;font-weight:950;background:linear-gradient(135deg,var(--blue),#9ef2ff 48%,var(--purple));box-shadow:0 10px 30px rgba(88,230,255,.22)}
+.brand-copy small{display:block;color:var(--muted);font-size:11px;letter-spacing:1.55px;text-transform:uppercase;margin-top:2px}
+.nav-links{display:flex;align-items:center;gap:7px}
+.nav-links a{padding:10px 13px;border-radius:12px;border:1px solid transparent;text-decoration:none;color:#dbe8f7;font-size:14px;font-weight:800;transition:.22s}
+.nav-links a:hover,.nav-links a.active{background:rgba(88,230,255,.1);border-color:rgba(88,230,255,.24);color:#fff}
+.menu-btn{display:none;width:44px;height:44px;border:1px solid var(--line);border-radius:12px;background:rgba(255,255,255,.05);color:#fff;cursor:pointer;font-size:22px}
+main{max-width:1300px;margin:auto;padding:34px 18px 50px;position:relative;z-index:1}
+.hero{
+  display:flex;justify-content:space-between;align-items:end;gap:20px;flex-wrap:wrap;margin-bottom:20px
+}
+.hero h1{font-size:clamp(34px,5vw,58px);margin-bottom:10px}
+.gradient{
+  background:linear-gradient(90deg,#7dd3fc,#c4b5fd,#86efac);
+  -webkit-background-clip:text;background-clip:text;color:transparent
+}
+.hero p{color:var(--muted);line-height:1.8;max-width:760px}
+.formula{
+  direction:ltr;padding:15px 20px;border-radius:18px;background:rgba(94,231,255,.09);
+  border:1px solid rgba(94,231,255,.25);font-weight:900;font-size:22px
+}
+.explain-banner{display:grid;grid-template-columns:1.2fr .8fr;gap:14px;margin-bottom:16px;align-items:stretch}
+.explain-bubble,.equation-live{border:1px solid var(--line);border-radius:22px;background:rgba(5,13,27,.58);padding:16px;position:relative;overflow:hidden}
+.explain-bubble:before{content:"";position:absolute;inset:auto 28px -10px auto;width:20px;height:20px;background:rgba(5,13,27,.92);transform:rotate(45deg);border-right:1px solid var(--line);border-bottom:1px solid var(--line)}
+.explain-title{display:flex;align-items:center;gap:9px;margin-bottom:8px;font-weight:900}.explain-dot{width:11px;height:11px;border-radius:50%;background:var(--blue);box-shadow:0 0 18px var(--blue);animation:blink 1.2s infinite}
+#explainText{color:var(--muted);line-height:1.9;min-height:56px}.reason{display:block;margin-top:7px;color:#dffbff;font-weight:800}
+.equation-live{direction:ltr;text-align:center;display:flex;flex-direction:column;justify-content:center}.equation-label{direction:rtl;color:var(--muted);font-size:13px;margin-bottom:8px}.equation-row{display:flex;justify-content:center;align-items:center;gap:9px;flex-wrap:wrap;font-weight:900;font-size:20px}.eq-part{min-width:58px;padding:9px 11px;border-radius:13px;background:rgba(255,255,255,.07);border:1px solid var(--line);transition:.3s}.eq-part.flash{animation:eqFlash .75s ease}.eq-result{background:rgba(34,197,94,.16);border-color:rgba(34,197,94,.5)}
+@keyframes blink{50%{opacity:.35;transform:scale(.8)}}@keyframes eqFlash{0%{transform:scale(.85);opacity:.35}60%{transform:scale(1.1);box-shadow:0 0 24px rgba(94,231,255,.45)}100%{transform:scale(1);opacity:1}}
+.simulation{
+  background:linear-gradient(145deg,rgba(255,255,255,.10),rgba(255,255,255,.045));
+  border:1px solid var(--line);border-radius:30px;padding:20px;box-shadow:var(--shadow)
+}
+.toolbar{display:flex;justify-content:space-between;align-items:center;gap:14px;flex-wrap:wrap;margin-bottom:16px}
+.toolbar h2{font-size:26px}
+.controls{display:flex;gap:10px;flex-wrap:wrap}
+.btn{
+  border:1px solid var(--line);background:rgba(255,255,255,.08);color:white;border-radius:14px;
+  padding:11px 15px;font-weight:900;cursor:pointer;transition:.25s
+}
+.btn.primary{background:linear-gradient(135deg,var(--blue),var(--purple));color:#06101f;border:0}
+.btn:hover{transform:translateY(-2px);background:rgba(94,231,255,.16)}
+.workspace{display:grid;grid-template-columns:minmax(0,1.35fr) minmax(280px,.65fr);gap:16px}
+.graph-card,.side-card{
+  background:rgba(5,13,27,.52);border:1px solid var(--line);border-radius:24px
+}
+.graph-card{position:relative;min-height:590px;overflow:hidden}
+.graph-svg{position:absolute;inset:0;width:100%;height:100%}
+.edge{stroke:rgba(169,184,208,.32);stroke-width:5;stroke-linecap:round;transition:.35s}
+.edge.active{stroke:var(--blue);filter:drop-shadow(0 0 8px rgba(94,231,255,.7));stroke-dasharray:12 10;animation:flow 1s linear infinite}@keyframes flow{to{stroke-dashoffset:-22}}
+.edge.path{stroke:var(--green);stroke-width:7;filter:drop-shadow(0 0 10px rgba(34,197,94,.7))}
+.edge-label{fill:#e8f3ff;font-size:16px;font-weight:900;paint-order:stroke;stroke:#07111f;stroke-width:5px}
+.node{
+  position:absolute;transform:translate(-50%,-50%);width:92px;min-height:78px;border-radius:22px;
+  display:flex;flex-direction:column;justify-content:center;align-items:center;text-align:center;padding:8px;
+  background:linear-gradient(180deg,#17243e,#101a30);border:2px solid rgba(255,255,255,.18);
+  box-shadow:0 14px 30px rgba(0,0,0,.32);z-index:2;transition:.3s
+}
+.node b{font-size:23px}.node small{color:var(--muted);font-size:10px;margin-top:2px}
+.node .values{direction:ltr;margin-top:5px;font-size:10px;color:#dff7ff}
+.node.open{border-color:var(--yellow);box-shadow:0 0 0 6px rgba(251,191,36,.13)}
+.node.closed{background:#fbbf24;color:#1b1400;border-color:#fbbf24}
+.node.closed small,.node.closed .values{color:#332400}
+.node.current{background:#22c55e;color:#04180a;border-color:#22c55e;box-shadow:0 0 0 8px rgba(34,197,94,.17),0 0 28px rgba(34,197,94,.65);animation:nodePulse 1s infinite}@keyframes nodePulse{50%{transform:translate(-50%,-50%) scale(1.08);box-shadow:0 0 0 13px rgba(34,197,94,.08),0 0 38px rgba(34,197,94,.8)}}
+.node.current small,.node.current .values{color:#06230e}
+.node.path{background:#22c55e;color:#04180a;border-color:#86efac}
+.side{display:grid;gap:14px}
+.side-card{padding:16px}
+.side-card h3{margin-bottom:12px;font-size:18px}
+.chips{display:flex;gap:8px;flex-wrap:wrap;min-height:38px}
+.chip{
+  direction:ltr;padding:8px 11px;border-radius:12px;background:rgba(255,255,255,.08);
+  border:1px solid var(--line);font-weight:900
+}
+.chip.best{background:rgba(251,191,36,.18);border-color:rgba(251,191,36,.55)}
+.status{color:var(--muted);line-height:1.9}
+.calc{direction:ltr;text-align:left;padding:12px;border-radius:15px;background:rgba(94,231,255,.08);line-height:1.8;color:#dffbff}
+.legend{display:flex;gap:9px;flex-wrap:wrap;margin-top:16px}
+.legend span{padding:8px 10px;border-radius:12px;background:rgba(255,255,255,.06);border:1px solid var(--line);font-size:13px;color:var(--muted)}
+.legend b{color:white}
+.site-footer{margin-top:46px;border-top:1px solid var(--line);background:rgba(4,13,24,.55);direction:ltr}
+.footer-inner{min-height:118px;display:flex;align-items:center;justify-content:space-between;gap:22px;color:var(--muted);font-size:14px}
+.footer-copy strong{color:#fff}.footer-copy small{display:block;margin-top:6px;color:#7f93aa}
+.social-links{display:flex;gap:10px}
+.social-link{width:44px;height:44px;border-radius:13px;display:grid;place-items:center;border:1px solid var(--line);background:rgba(255,255,255,.045);transition:.22s;color:inherit}
+.social-link svg{width:20px;height:20px;fill:currentColor}
+.social-link:hover{transform:translateY(-3px);color:#fff;box-shadow:0 10px 28px rgba(0,0,0,.22)}
+.social-link.facebook:hover{background:#1877f2;border-color:#1877f2}.social-link.linkedin:hover{background:#0a66c2;border-color:#0a66c2}
+@media(max-width:900px){.explain-banner{grid-template-columns:1fr}.workspace{grid-template-columns:1fr}.graph-card{min-height:560px}}
+@media(max-width:820px){.menu-btn{display:grid;place-items:center}.nav-links{position:absolute;top:74px;left:16px;right:16px;display:none;flex-direction:column;align-items:stretch;padding:12px;border:1px solid var(--line);border-radius:16px;background:rgba(6,16,28,.98);box-shadow:var(--shadow)}.nav-links.open{display:flex}.nav-links a{text-align:center}}
+@media(max-width:760px){.graph-card{min-height:500px}.node{width:72px;min-height:65px}.node b{font-size:18px}.node small{display:none}.edge-label{font-size:13px}}
+@media(max-width:580px){.container{width:min(100% - 22px,1220px)}.footer-inner{padding:28px 0;flex-direction:column;text-align:center}.brand-copy span{font-size:14px}}
+</style>
+</head>
+<body>
+<header class="site-header">
+  <nav class="container navbar" aria-label="Main navigation">
+    <a class="brand" href="index.html">
+      <span class="brand-mark">AI</span>
+      <span class="brand-copy"><span>AI Algorithms Lab</span><small>Interactive Learning</small></span>
+    </a>
+    <button class="menu-btn" id="menuBtn" aria-label="Open navigation" aria-expanded="false">☰</button>
+    <div class="nav-links" id="navLinks">
+      <a href="index.html">Home</a>
+      <a href="bfs.html">BFS</a>
+      <a href="dfs.html">DFS</a>
+      <a class="active" href="astar.html">A*</a>
+      <a href="greedy.html">Greedy</a>
+      <a href="pre.html">Perceptron</a>
+    </div>
+  </nav>
+</header>
+
+<main>
+  <section class="hero">
+    <div>
+      <h1>محاكاة <span class="gradient">A*</span></h1>
+      <p>تابع كيف تختار الخوارزمية العقدة ذات أصغر قيمة f، وتنقل العقد بين قائمتي OPEN وCLOSED حتى تصل إلى أقصر مسار.</p>
+    </div>
+    <div class="formula">f(n) = g(n) + h(n)</div>
+  </section>
+
+  <section class="simulation">
+    <div class="toolbar">
+      <div>
+        <h2>المحاكاة خطوة بخطوة</h2>
+      </div>
+      <div class="controls">
+        <button class="btn primary" onclick="autoRun()">تشغيل المحاكاة</button>
+        <button class="btn" onclick="nextStep()">الخطوة التالية</button>
+        <button class="btn" onclick="resetSim()">إعادة</button>
+      </div>
+    </div>
+
+    <div class="explain-banner" aria-live="polite">
+      <div class="explain-bubble">
+        <div class="explain-title"><span class="explain-dot"></span> شرح القرار الحالي</div>
+        <div id="explainText">اضغط تشغيل المحاكاة أو الخطوة التالية لبدء الشرح.</div>
+      </div>
+      <div class="equation-live">
+        <div class="equation-label">تنفيذ المعادلة في هذه الخطوة</div>
+        <div class="equation-row">
+          <span>f(</span><span class="eq-part" id="eqNode">n</span><span>) =</span>
+          <span class="eq-part" id="eqG">g</span><span>+</span>
+          <span class="eq-part" id="eqH">h</span><span>=</span>
+          <span class="eq-part eq-result" id="eqF">f</span>
+        </div>
+      </div>
+    </div>
+
+    <div class="workspace">
+      <div class="graph-card">
+        <svg class="graph-svg" viewBox="0 0 1000 590" preserveAspectRatio="none" aria-hidden="true">
+          <line class="edge" id="eSA" x1="500" y1="75" x2="300" y2="210"/>
+          <line class="edge" id="eSB" x1="500" y1="75" x2="700" y2="210"/>
+          <line class="edge" id="eAC" x1="300" y1="210" x2="170" y2="355"/>
+          <line class="edge" id="eAD" x1="300" y1="210" x2="390" y2="355"/>
+          <line class="edge" id="eBE" x1="700" y1="210" x2="610" y2="355"/>
+          <line class="edge" id="eBF" x1="700" y1="210" x2="830" y2="355"/>
+          <line class="edge" id="eCG" x1="170" y1="355" x2="500" y2="510"/>
+          <line class="edge" id="eDG" x1="390" y1="355" x2="500" y2="510"/>
+          <line class="edge" id="eEG" x1="610" y1="355" x2="500" y2="510"/>
+          <line class="edge" id="eFG" x1="830" y1="355" x2="500" y2="510"/>
+          <text class="edge-label" x="390" y="142">2</text><text class="edge-label" x="600" y="142">4</text>
+          <text class="edge-label" x="225" y="285">4</text><text class="edge-label" x="350" y="285">2</text>
+          <text class="edge-label" x="650" y="285">3</text><text class="edge-label" x="775" y="285">6</text>
+          <text class="edge-label" x="310" y="438">7</text><text class="edge-label" x="445" y="438">3</text>
+          <text class="edge-label" x="555" y="438">4</text><text class="edge-label" x="690" y="438">2</text>
+        </svg>
+
+        <div class="node" id="nS" style="left:50%;top:13%"><b>S</b><small>البداية</small><div class="values">g=0 · h=7 · f=7</div></div>
+        <div class="node" id="nA" style="left:30%;top:36%"><b>A</b><div class="values">g=2 · h=5 · f=7</div></div>
+        <div class="node" id="nB" style="left:70%;top:36%"><b>B</b><div class="values">g=4 · h=6 · f=10</div></div>
+        <div class="node" id="nC" style="left:17%;top:60%"><b>C</b><div class="values">g=6 · h=4 · f=10</div></div>
+        <div class="node" id="nD" style="left:39%;top:60%"><b>D</b><div class="values">g=4 · h=2 · f=6</div></div>
+        <div class="node" id="nE" style="left:61%;top:60%"><b>E</b><div class="values">g=7 · h=3 · f=10</div></div>
+        <div class="node" id="nF" style="left:83%;top:60%"><b>F</b><div class="values">g=10 · h=1 · f=11</div></div>
+        <div class="node" id="nG" style="left:50%;top:86%"><b>G</b><small>الهدف</small><div class="values">g=7 · h=0 · f=7</div></div>
+      </div>
+
+      <aside class="side">
+        <div class="side-card">
+          <h3>OPEN</h3>
+          <div class="chips" id="openList"></div>
+        </div>
+        <div class="side-card">
+          <h3>CLOSED</h3>
+          <div class="chips" id="closedList"></div>
+        </div>
+        <div class="side-card">
+          <h3>ما الذي يحدث؟</h3>
+          <p class="status" id="status">اضغط تشغيل المحاكاة أو الخطوة التالية.</p>
+        </div>
+        <div class="side-card">
+          <h3>حساب الخطوة</h3>
+          <div class="calc" id="calc">f(n) = g(n) + h(n)</div>
+        </div>
+      </aside>
+    </div>
+
+    <div class="legend">
+      <span><b>g</b> كلفة الوصول</span>
+      <span><b>h</b> التقدير حتى الهدف</span>
+      <span><b>f</b> قيمة الاختيار</span>
+      <span>الأرقام على الخطوط هي تكاليف الانتقال</span>
+    </div>
+  </section>
+</main>
+
+<footer class="site-footer">
+  <div class="container footer-inner">
+    <div class="footer-copy">© 2026 · Developed by <strong>Roula alismail</strong><small>AI Algorithms Lab</small></div>
+    <div class="social-links" aria-label="Social media links">
+      <a class="social-link facebook" href="https://www.facebook.com/roula.esmaeel" target="_blank" rel="noopener noreferrer" aria-label="Roula Alismail on Facebook" title="Facebook">
+        <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M13.5 22v-9h3l.45-3.5H13.5V7.25c0-1.01.28-1.7 1.73-1.7H17V2.42A23 23 0 0 0 14.42 2C11.87 2 10.1 3.56 10.1 6.43V9.5H7v3.5h3.1v9h3.4Z"/></svg>
+      </a>
+      <a class="social-link linkedin" href="https://www.linkedin.com/in/roula-al-ismail-96511214a/" target="_blank" rel="noopener noreferrer" aria-label="Roula Alismail on LinkedIn" title="LinkedIn">
+        <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5.34 8.16H2.28V22h3.06V8.16ZM3.81 2A1.79 1.79 0 1 0 3.8 5.58 1.79 1.79 0 0 0 3.81 2ZM22 14.07c0-4.17-2.22-6.11-5.18-6.11-2.39 0-3.46 1.31-4.06 2.24V8.16H9.7V22h3.06v-6.86c0-1.81.34-3.56 2.58-3.56 2.21 0 2.24 2.07 2.24 3.68V22h3.06v-7.93Z"/></svg>
+      </a>
+    </div>
+  </div>
+</footer>
+
+<script>
+const menuBtn=document.getElementById('menuBtn');
+const navLinks=document.getElementById('navLinks');
+menuBtn.addEventListener('click',()=>{
+  const open=navLinks.classList.toggle('open');
+  menuBtn.setAttribute('aria-expanded',String(open));
+  menuBtn.textContent=open?'×':'☰';
+});
+navLinks.querySelectorAll('a').forEach(link=>link.addEventListener('click',()=>{
+  navLinks.classList.remove('open');
+  menuBtn.setAttribute('aria-expanded','false');
+  menuBtn.textContent='☰';
+}));
+
+const data={
+ S:{f:7},A:{f:7},B:{f:10},C:{f:10},D:{f:6},E:{f:10},F:{f:11},G:{f:7}
+};
+const steps=[
+ {current:"S",open:["S"],closed:[],g:0,h:7,f:7,calc:"S: 0 + 7 = 7",text:"نبدأ من العقدة S ونضعها في قائمة OPEN.",reason:"لأنها عقدة البداية ولا توجد عقدة أخرى للمقارنة."},
+ {current:"S",open:["A","B"],closed:["S"],edges:["eSA","eSB"],g:2,h:5,f:7,calc:"A: 2+5=7 | B: 4+6=10",text:"نفحص جيران S ونحسب قيمة f لكل منهما.",reason:"نختار A لاحقًا لأن f(A)=7 أصغر من f(B)=10."},
+ {current:"A",open:["D","B","C"],closed:["S","A"],edges:["eSA","eAC","eAD"],g:4,h:2,f:6,calc:"C: 6+4=10 | D: 4+2=6",text:"نوسّع A ونقارن بين C وD وبقية OPEN.",reason:"D هي الأفضل لأن f(D)=6 وهي أصغر قيمة متاحة."},
+ {current:"D",open:["G","B","C"],closed:["S","A","D"],edges:["eAD","eDG"],g:7,h:0,f:7,calc:"G: 7+0=7",text:"من D نصل إلى الهدف G ونحسب قيمته.",reason:"بما أن h(G)=0، فإن f(G)=g(G)=7، ولذلك يصبح الهدف أفضل اختيار."},
+ {current:"G",open:[],closed:["S","A","D","G"],path:["S","A","D","G"],edges:["eSA","eAD","eDG"],g:7,h:0,f:7,calc:"S → A → D → G | الكلفة = 7",text:"وصلت الخوارزمية إلى الهدف وأعادت بناء المسار النهائي.",reason:"المسار المختار يحقق أقل كلفة كلية في هذا المثال."}
+]
+let index=-1,timer=null;
+function chip(name,best=false){return `<span class="chip ${best?"best":""}">${name} <small>f=${data[name].f}</small></span>`}
+function clearState(){
+ document.querySelectorAll(".node").forEach(n=>n.classList.remove("open","closed","current","path"));
+ document.querySelectorAll(".edge").forEach(e=>e.classList.remove("active","path"));
+}
+function applyStep(step){
+ clearState();
+ step.open.forEach((n,i)=>document.getElementById("n"+n).classList.add("open"));
+ step.closed.forEach(n=>document.getElementById("n"+n).classList.add("closed"));
+ if(step.current)document.getElementById("n"+step.current).classList.add("current");
+ (step.edges||[]).forEach(id=>document.getElementById(id).classList.add(step.path?"path":"active"));
+ (step.path||[]).forEach(n=>document.getElementById("n"+n).classList.add("path"));
+ openList.innerHTML=step.open.map((n,i)=>chip(n,i===0)).join("")||'<span style="color:var(--muted)">فارغة</span>';
+ closedList.innerHTML=step.closed.map(n=>chip(n)).join("")||'<span style="color:var(--muted)">فارغة</span>';
+ status.textContent=step.text;calc.textContent=step.calc;
+ explainText.innerHTML=`${step.text}<span class="reason">التعليل: ${step.reason}</span>`;
+ eqNode.textContent=step.current||"n";eqG.textContent=step.g;eqH.textContent=step.h;eqF.textContent=step.f;
+ [eqNode,eqG,eqH,eqF].forEach((el,i)=>{el.classList.remove("flash");void el.offsetWidth;setTimeout(()=>el.classList.add("flash"),i*110)});
+}
+function nextStep(){
+ if(index>=steps.length-1){clearInterval(timer);timer=null;return}
+ index++;applyStep(steps[index]);
+}
+function resetSim(){
+ clearInterval(timer);timer=null;index=-1;clearState();
+ openList.innerHTML='<span style="color:var(--muted)">فارغة</span>';
+ closedList.innerHTML='<span style="color:var(--muted)">فارغة</span>';
+ status.textContent="اضغط تشغيل المحاكاة أو الخطوة التالية.";
+ calc.textContent="f(n) = g(n) + h(n)";explainText.textContent="اضغط تشغيل المحاكاة أو الخطوة التالية لبدء الشرح.";eqNode.textContent="n";eqG.textContent="g";eqH.textContent="h";eqF.textContent="f";
+}
+function autoRun(){
+ resetSim();nextStep();
+ timer=setInterval(()=>{if(index>=steps.length-1){clearInterval(timer);timer=null}else nextStep()},1600);
+}
+window.addEventListener("load",resetSim);
+</script>
+</body>
+</html>
